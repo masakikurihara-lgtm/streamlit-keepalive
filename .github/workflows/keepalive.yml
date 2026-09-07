@@ -1,0 +1,78 @@
+name: Streamlit Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 0,6,12,18 * * *'
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium
+
+      - name: Run Playwright to ping Streamlit apps
+        run: |
+          python -c "
+          import asyncio
+          from playwright.async_api import async_playwright
+
+          apps = [
+              'https://sr-kpi-analysis.streamlit.app/',
+              'https://sr-room-status-chk.streamlit.app/',
+              'https://sr-room-status-chk2.streamlit.app/',
+              'https://sr-log-catcher.streamlit.app/',
+              'https://sr-event-management.streamlit.app/',
+              'https://sr-event-list.streamlit.app/',
+              'https://sr-event-list-basic.streamlit.app/',
+              'https://sr-event-dashboard.streamlit.app/',
+              'https://sr-ranker-check.streamlit.app/',
+              'https://sr-fanlist-collector.streamlit.app/',
+              'https://sr-gift-ranking.streamlit.app/',
+              'https://sr-archive-downloader.streamlit.app/',
+              'https://sr-event-entry.streamlit.app/',
+              'https://sr-event-approve.streamlit.app/',
+              'https://sr-kpi-d-ud.streamlit.app/',
+              'https://sr-management-d-ud.streamlit.app/',
+              'https://sr-event-liver-get.streamlit.app/',
+              'https://sr-event-liver-get2.streamlit.app/',
+              'https://sr-event-total-entries2.streamlit.app/',
+              'https://sr-event-total-entries.streamlit.app/',
+              'https://sr-summary-assist.streamlit.app/',
+              'https://sr-uriage-support.streamlit.app/',
+              'https://sr-gift-sum.streamlit.app/',
+              'https://sr-organizer-checker.streamlit.app/'
+          ]
+
+          async def main():
+              async with async_playwright() as p:
+                  browser = await p.chromium.launch(headless=True)
+                  context = await browser.new_context()
+                  
+                  for url in apps:
+                      print(f'Visiting: {url}')
+                      try:
+                          page = await context.new_page()
+                          await page.goto(url, timeout=60000, wait_until='networkidle')
+                          await page.wait_for_timeout(5000)
+                          await page.close()
+                          print(f'SUCCESS: {url}')
+                      except Exception as e:
+                          print(f'FAILED: {url} - {e}')
+                  
+                  await browser.close()
+
+          asyncio.run(main())
+          "
